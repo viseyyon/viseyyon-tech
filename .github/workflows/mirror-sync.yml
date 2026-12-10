@@ -1,0 +1,23 @@
+name: Mirror sync from viseyyon
+on:
+  schedule:
+    - cron: "17 */2 * * *"
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Sync content from the source repo
+        run: |
+          git clone --depth 1 https://github.com/viseyyon/viseyyon.git /tmp/src
+          rm -rf /tmp/src/.git
+          rsync -a --delete --exclude='.git' --exclude='.github' --exclude='CNAME' /tmp/src/ ./
+          printf 'viseyyon.tech\n' > CNAME
+          git config user.name "viseyyon-sync"
+          git config user.email "sync@viseyyon.in"
+          git add -A
+          git commit -m "Sync content from viseyyon (source of truth)" || echo "no changes"
+          git push
